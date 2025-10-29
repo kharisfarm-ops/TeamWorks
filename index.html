@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TeamWorks — Event Tracker</title>
+
+<style>
+:root {
+  --bg-grad: radial-gradient(circle at 20% 20%, #eef4ff 0%, #dce3ee 40%, #cfd6e2 70%);
+  --panel: rgba(255,255,255,0.6);
+  --panel-border: rgba(0,0,0,0.07);
+  --panel-shadow: 0 20px 40px rgba(0,0,0,0.08);
+
+  --card: rgba(255,255,255,0.55);
+  --card-border: rgba(0,0,0,0.08);
+  --card-shadow: 0 16px 32px rgba(0,0,0,0.06);
+
+  --text-main: #1e293b;
+  --text-dim: #64748b;
+  --accent: #0ea5e9;
+  --accent-bg: rgba(14,165,233,0.14);
+
+  --radius-lg: 20px;
+  --radius-sm: 12px;
+
+  --fs-title: 18px;
+  --fs-sub: 15px;
+  --fs-body: 15px;
+  --fs-small: 13px;
+
+  --gap: 16px;
+  --pad-page: 16px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg-grad);
+  background-size: cover;
+  background-attachment: fixed;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--text-main);
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 64px; /* space for Add Event bar */
+}
+
+/* HEADER */
+header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--panel-border);
+  box-shadow: var(--panel-shadow);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  padding: 12px var(--pad-page) 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+/* top row: brand left, actions right */
+.header-topline {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 8px;
+  column-gap: 12px;
+  align-items: flex-start;
+}
+.brand-row {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.app-name {
+  font-size: var(--fs-title);
+  font-weight: 600;
+  color: var(--accent);
+}
+.app-sub {
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+
+/* Backup / Restore buttons */
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.header-action-btn {
+  background: #fff;
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  padding: 8px 12px;
+  cursor: pointer;
+  color: var(--text-main);
+  box-shadow: var(--card-shadow);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.header-action-btn.backup {
+  background: #0ea5e9;
+  color: #fff;
+  border-color: #0ea5e9;
+  box-shadow: 0 10px 20px rgba(14,165,233,0.3);
+}
+.header-action-btn.restore {
+  background: #22c55e;
+  color: #fff;
+  border-color: #22c55e;
+  box-shadow: 0 10px 20px rgba(34,197,94,0.3);
+}
+#restoreFileInput {
+  display: none;
+}
+
+/* GROUP TABS BAR */
+.tabs-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.tab-btn {
+  background: rgba(255,255,255,0.7);
+  border: 2px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--text-main);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: var(--card-shadow);
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tab-inner {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tab-color-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  box-shadow: 0 0 6px currentColor;
+  flex-shrink: 0;
+}
+.tab-delete-btn {
+  font-size: 12px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  color: #999;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.tab-delete-btn:hover {
+  color: #ef4444;
+  background: rgba(239,68,68,0.12);
+}
+.tab-btn.active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+.add-group-btn {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: var(--fs-small);
+  font-weight: 600;
+  padding: 8px 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 20px rgba(14,165,233,0.3);
+  min-height: 38px;
+}
+
+/* MAIN LAYOUT */
+.main-shell {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  max-width: 1400px;
+  width: 100%;
+  margin: 0 auto;
+  padding: var(--pad-page);
+  gap: var(--gap);
+}
+@media (max-width: 900px) {
+  .main-shell {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* SIDEBAR CARD */
+.sidebar-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  min-height: 200px;
+  gap: 16px;
+}
+.sidebar-head {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--text-main);
+}
+.users-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.user-row {
+  background: rgba(255,255,255,0.75);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--card-shadow);
+  padding: 10px 12px;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 10px;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--text-main);
+}
+.user-color-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: 0 0 6px rgba(0,0,0,0.2);
+  flex-shrink: 0;
+}
+.user-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-delete-btn {
+  font-size: 12px;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  color: #999;
+  cursor: pointer;
+  padding: 4px 6px;
+  border-radius: 4px;
+}
+.user-delete-btn:hover {
+  color: #ef4444;
+  background: rgba(239,68,68,0.12);
+}
+
+/* Add user block */
+.add-user-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.add-user-input {
+  background: rgba(255,255,255,0.75);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--card-shadow);
+  padding: 10px 12px;
+  font-size: var(--fs-small);
+  color: var(--text-main);
+  border: 0;
+  outline: 0;
+  width: 100%;
+}
+.add-user-btn {
+  background: var(--accent);
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  padding: 10px 12px;
+  cursor: pointer;
+  box-shadow: 0 10px 20px rgba(14,165,233,0.3);
+  width: 100%;
+  text-align: center;
+}
+
+/* EVENTS PANEL */
+.events-card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  padding: 16px;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.events-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: 6px;
+}
+.events-title-block {
+  display: flex;
+  flex-direction: column;
+}
+.events-title {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--text-main);
+}
+.events-sub {
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+#eventsList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* EVENT CARD */
+.event-card {
+  position: relative;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  box-shadow: var(--card-shadow);
+  padding: 12px 12px 12px 16px;
+  background: rgba(255,255,255,0.8);
+
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 12px;
+  align-items: flex-start;
+  font-size: var(--fs-body);
+}
+.event-card.done {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+.event-strip {
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 6px;
+  border-top-left-radius: var(--radius-sm);
+  border-bottom-left-radius: var(--radius-sm);
+  box-shadow: 0 0 8px currentColor;
+}
+
+/* urgency backgrounds */
+.urg-red-bg    { background-color: rgba(239,68,68,0.12); }
+.urg-yellow-bg { background-color: rgba(250,204,21,0.18); }
+.urg-green-bg  { background-color: rgba(16,185,129,0.12); }
+.urg-past-bg   { background-color: rgba(148,163,184,0.18); }
+
+/* left area in event */
+.event-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.event-desc {
+  font-weight: 600;
+  color: var(--text-main);
+  word-break: break-word;
+  line-height: 1.4;
+}
+.event-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: var(--fs-small);
+  color: var(--text-dim);
+}
+.meta-block {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.meta-label {
+  font-weight: 600;
+  color: var(--text-main);
+  font-size: var(--fs-small);
+}
+.meta-value-user {
+  font-weight: 600;
+}
+
+/* right area in event */
+.event-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font-size: var(--fs-small);
+}
+.event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.event-btn {
+  font-size: var(--fs-small);
+  line-height: 1.2;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--card-border);
+  background: #ffffffcc;
+  color: var(--text-main);
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.event-btn.toggle {
+  color: #10b981;
+  border-color: #10b981;
+  background: rgba(16,185,129,0.12);
+}
+.event-btn.edit {
+  color: #ca8a04;
+  border-color: #ca8a04;
+  background: rgba(250,204,21,0.18);
+}
+.event-btn.delete {
+  color: #ef4444;
+  border-color: #ef4444;
+  background: rgba(239,68,68,0.12);
+}
+
+/* ADD EVENT BAR */
+.add-event-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--accent);
+  color: #fff;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  text-align: center;
+  padding: 14px;
+  box-shadow:
+    0 -10px 30px rgba(0,0,0,0.2),
+    0 10px 20px rgba(14,165,233,0.4);
+  border-top-left-radius: var(--radius-lg);
+  border-top-right-radius: var(--radius-lg);
+  cursor: pointer;
+  z-index: 9000;
+}
+
+/* POPUP OVERLAY */
+#overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.4);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 9999;
+}
+.popup-card {
+  background: #fff;
+  color: var(--text-main);
+  width: 100%;
+  max-width: 360px;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 30px 60px rgba(0,0,0,0.2);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: var(--fs-small);
+}
+.popup-title {
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  color: var(--text-main);
+  line-height: 1.3;
+}
+.popup-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.popup-field label {
+  font-weight: 600;
+  color: var(--text-main);
+  font-size: var(--fs-small);
+}
+.popup-field select,
+.popup-field input,
+.popup-field textarea {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid #cbd5e1;
+  padding: 10px 12px;
+  font-size: var(--fs-small);
+  outline: 0;
+  font-family: inherit;
+  color: var(--text-main);
+}
+.popup-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+.popup-btn {
+  border-radius: var(--radius-sm);
+  border: 0;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.popup-cancel {
+  background: #e2e8f0;
+  color: var(--text-main);
+}
+.popup-save {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 10px 20px rgba(14,165,233,0.3);
+}
+</style>
+</head>
+<body>
+
+<header>
+  <!-- top line: brand + backup/restore -->
+  <div class="header-topline">
+    <div class="brand-row">
+      <div class="app-name">TeamWorks</div>
+      <div class="app-sub">Internal Event Tracker</div>
+    </div>
+
+    <div class="header-actions">
+      <button class="header-action-btn backup" id="backupBtn">
+        <span>📤</span><span>Backup</span>
+      </button>
+      <button class="header-action-btn restore" id="restoreBtn">
+        <span>📥</span><span>Restore</span>
+      </button>
+      <input type="file" id="restoreFileInput" accept="application/json" />
+    </div>
+  </div>
+
+  <!-- group tabs -->
+  <div class="tabs-row" id="groupTabs">
+    <!-- JS injects group tabs BEFORE this button -->
+    <button class="add-group-btn" id="addGroupBtn">+ Add Group</button>
+  </div>
+</header>
+
+<main class="main-shell">
+  <!-- LEFT: USERS -->
+  <section class="sidebar-card">
+    <div class="sidebar-head" id="sidebarGroupName">Group Users</div>
+
+    <div class="users-list" id="usersList">
+      <!-- users go here -->
+    </div>
+
+    <div class="add-user-block">
+      <input id="newUserNameInput" class="add-user-input" type="text" placeholder="Add new user..." />
+      <button id="addUserBtn" class="add-user-btn">Add User</button>
+    </div>
+  </section>
+
+  <!-- RIGHT: EVENTS -->
+  <section class="events-card">
+    <div class="events-header">
+      <div class="events-title-block">
+        <div class="events-title" id="eventsTitle">Events</div>
+        <div class="events-sub"><span id="eventCount">0</span> total</div>
+      </div>
+    </div>
+
+    <div id="eventsList">
+      <!-- events go here -->
+    </div>
+  </section>
+</main>
+
+<!-- ADD EVENT BAR -->
+<div class="add-event-bar" id="openAddEventBtn">+ Add Event</div>
+
+<!-- POPUP -->
+<div id="overlay">
+  <div class="popup-card">
+    <div class="popup-title" id="popupTitle">Add Event</div>
+
+    <div class="popup-field">
+      <label for="popupGroupSelect">Group</label>
+      <select id="popupGroupSelect"></select>
+    </div>
+
+    <div class="popup-field">
+      <label for="popupUserSelect">User</label>
+      <select id="popupUserSelect"></select>
+    </div>
+
+    <div class="popup-field">
+      <label for="popupEventDesc">Event Info</label>
+      <textarea id="popupEventDesc" rows="2" placeholder="e.g. Medication round, Lunch prep, etc."></textarea>
+    </div>
+
+    <div class="popup-field">
+      <label for="popupEventDate">Date</label>
+      <input id="popupEventDate" type="date" />
+    </div>
+
+    <div class="popup-field">
+      <label for="popupEventTime">Time</label>
+      <input id="popupEventTime" type="time" />
+    </div>
+
+    <div class="popup-buttons">
+      <button class="popup-btn popup-cancel" id="popupCancelBtn">Cancel</button>
+      <button class="popup-btn popup-save" id="popupSaveBtn">Save</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+/* =========================
+   FIREBASE IMPORTS
+   ========================= */
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+/* =========================
+   FIREBASE CONFIG
+   =========================
+   TODO: Paste your real Firebase config here
+*/
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "SENDER_ID",
+  appId: "APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const DATA_DOC_REF = doc(db, "teamworks", "main");
+
+/* =========================
+   COLORS
+   ========================= */
+const COLOR_PALETTE = [
+  "#60a5fa","#34d399","#fbbf24","#f87171","#a78bfa",
+  "#f472b6","#38bdf8","#facc15","#4ade80","#fb7185"
+];
+
+/* =========================
+   STATE
+   ========================= */
+let groups = [];
+let activeGroupIndex = 0;
+let popupMode = "add"; // "add" or "edit"
+let editingEventIndex = null;
+
+/* =========================
+   DOM
+   ========================= */
+const groupTabsEl = document.getElementById("groupTabs");
+const addGroupBtn = document.getElementById("addGroupBtn");
+
+const sidebarGroupNameEl = document.getElementById("sidebarGroupName");
+const usersListEl = document.getElementById("usersList");
+const addUserBtn = document.getElementById("addUserBtn");
+const newUserNameInput = document.getElementById("newUserNameInput");
+
+const eventsListEl = document.getElementById("eventsList");
+const eventCountEl = document.getElementById("eventCount");
+const eventsTitleEl = document.getElementById("eventsTitle");
+
+const openAddEventBtn = document.getElementById("openAddEventBtn");
+
+const overlayEl = document.getElementById("overlay");
+const popupTitleEl = document.getElementById("popupTitle");
+const popupGroupSelectEl = document.getElementById("popupGroupSelect");
+const popupUserSelectEl = document.getElementById("popupUserSelect");
+const popupEventDescEl = document.getElementById("popupEventDesc");
+const popupEventDateEl = document.getElementById("popupEventDate");
+const popupEventTimeEl = document.getElementById("popupEventTime");
+const popupCancelBtn = document.getElementById("popupCancelBtn");
+const popupSaveBtn = document.getElementById("popupSaveBtn");
+
+const backupBtn = document.getElementById("backupBtn");
+const restoreBtn = document.getElementById("restoreBtn");
+const restoreFileInput = document.getElementById("restoreFileInput");
+
+/* =========================
+   BACKUP / RESTORE
+   ========================= */
+function stashLocalBackup() {
+  const snapshot = {
+    groups,
+    activeGroupIndex,
+    timestamp: new Date().toISOString()
+  };
+  localStorage.setItem("teamworks_last_backup", JSON.stringify(snapshot));
+}
+
+backupBtn.addEventListener("click", () => {
+  const data = {
+    groups,
+    activeGroupIndex,
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type: "application/json"});
+  const url = URL.createObjectURL(blob);
+
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `teamworks-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+restoreBtn.addEventListener("click", () => {
+  restoreFileInput.click();
+});
+
+restoreFileInput.addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const txt = await file.text();
+  let imported;
+  try {
+    imported = JSON.parse(txt);
+  } catch(err) {
+    alert("Invalid backup file.");
+    restoreFileInput.value = "";
+    return;
+  }
+
+  const yes = confirm("Restore this backup for everyone?");
+  if (!yes) {
+    restoreFileInput.value = "";
+    return;
+  }
+
+  stashLocalBackup();
+
+  groups = Array.isArray(imported.groups) ? imported.groups : [];
+  activeGroupIndex = (typeof imported.activeGroupIndex === "number") ? imported.activeGroupIndex : 0;
+
+  await persist();
+  restoreFileInput.value = "";
+  alert("Restore complete.");
+});
+
+/* =========================
+   FIREBASE LIVE SYNC
+   ========================= */
+onSnapshot(DATA_DOC_REF, (snapshot) => {
+  if (snapshot.exists()) {
+    const data = snapshot.data();
+    groups = Array.isArray(data.groups) ? data.groups : [];
+    activeGroupIndex = (typeof data.activeGroupIndex === "number") ? data.activeGroupIndex : 0;
+  } else {
+    seedSampleData();
+    persist();
+  }
+  renderAll();
+});
+
+async function persist() {
+  cleanupOldEvents();
+  await setDoc(DATA_DOC_REF, {
+    groups,
+    activeGroupIndex
+  });
+}
+
+/* =========================
+   FIRST-TIME SAMPLE
+   ========================= */
+function seedSampleData() {
+  groups = [
+    {
+      name: "Nursing Staff",
+      colorIndex: 0,
+      users: [
+        { name: "Elsa",  colorIndex: 0 },
+        { name: "Maria", colorIndex: 1 }
+      ],
+      events: [
+        { desc: "Medication rounds in Wing B", date: "2025-10-30", time: "08:00", by: "Elsa",  userColorIndex:0, done:false },
+        { desc: "Night check on Room 4",       date: "2025-10-29", time: "22:00", by: "Maria", userColorIndex:1, done:false }
+      ]
+    },
+    {
+      name: "Kitchen Team",
+      colorIndex: 1,
+      users: [
+        { name: "John", colorIndex: 2 },
+        { name: "Anna", colorIndex: 3 }
+      ],
+      events: [
+        { desc: "Lunch prep (chicken/pumpkin)", date: "2025-10-29", time: "11:30", by: "John", userColorIndex:2, done:false },
+        { desc: "Grocery restock - milk/bread", date: "2025-10-30", time: "15:00", by: "Anna", userColorIndex:3, done:false }
+      ]
+    }
+  ];
+  activeGroupIndex = 0;
+}
+
+/* =========================
+   DATE / SORT HELPERS
+   ========================= */
+function getActiveGroup() {
+  return groups[activeGroupIndex];
+}
+
+function daysUntil(dateStr) {
+  if (!dateStr) return 9999;
+  const [y,m,d] = dateStr.split("-").map(Number);
+  const eventDate = new Date(y, m-1, d);
+  const today = new Date();
+  eventDate.setHours(0,0,0,0);
+  today.setHours(0,0,0,0);
+  const diffMs = eventDate.getTime() - today.getTime();
+  return diffMs / 86400000;
+}
+
+function daysSince(dateStr) {
+  if (!dateStr) return 0;
+  const [y,m,d] = dateStr.split("-").map(Number);
+  const eventDate = new Date(y, m-1, d);
+  const today = new Date();
+  eventDate.setHours(0,0,0,0);
+  today.setHours(0,0,0,0);
+  const diffMs = today.getTime() - eventDate.getTime();
+  return diffMs / 86400000;
+}
+
+function urgencyClass(dateStr) {
+  const diff = daysUntil(dateStr);
+  if (diff < 0) return "urg-past-bg";     // already past
+  if (diff === 0) return "urg-red-bg";    // today
+  if (diff === 1) return "urg-yellow-bg"; // tomorrow
+  return "urg-green-bg";                  // future
+}
+
+// remove events that are done or past more than 3 days ago
+function cleanupOldEvents() {
+  groups.forEach(g => {
+    g.events = g.events.filter(ev => {
+      const isPast = daysUntil(ev.date) < 0;
+      const tooOld = (isPast || ev.done) && daysSince(ev.date) > 3;
+      return !tooOld;
+    });
+  });
+}
+
+// sort: upcoming first, then done/past last
+function sortEventsForDisplay(evts) {
+  return [...evts].sort((a,b)=>{
+    const aPastOrDone = (daysUntil(a.date) < 0) || a.done;
+    const bPastOrDone = (daysUntil(b.date) < 0) || b.done;
+    if (aPastOrDone && !bPastOrDone) return 1;
+    if (!aPastOrDone && bPastOrDone) return -1;
+
+    const ad = a.date || "9999-12-31";
+    const bd = b.date || "9999-12-31";
+    if (ad < bd) return -1;
+    if (ad > bd) return 1;
+
+    const at = a.time || "99:99";
+    const bt = b.time || "99:99";
+    if (at < bt) return -1;
+    if (at > bt) return 1;
+
+    return 0;
+  });
+}
+
+function formatDatePretty(dateStr) {
+  if (!dateStr) return "No date";
+  const [y,m,d] = dateStr.split("-").map(Number);
+  const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return `${d} ${months[m-1]} ${y}`;
+}
+
+function formatTimePretty(t) {
+  if (!t) return "--:--";
+  return t;
+}
+
+/* =========================
+   GROUP TABS
+   ========================= */
+function renderGroupTabs() {
+  // remove old .tab-btn
+  groupTabsEl.querySelectorAll(".tab-btn").forEach(el => el.remove());
+
+  groups.forEach((g, idx) => {
+    const tab = document.createElement("button");
+    tab.className = "tab-btn";
+    if (idx === activeGroupIndex) {
+      tab.classList.add("active");
+      tab.style.borderColor = COLOR_PALETTE[g.colorIndex];
+      tab.style.color = COLOR_PALETTE[g.colorIndex];
+      tab.style.background = COLOR_PALETTE[g.colorIndex] + "22";
+    }
+
+    const inner = document.createElement("div");
+    inner.className = "tab-inner";
+
+    const dot = document.createElement("div");
+    dot.className = "tab-color-dot";
+    dot.style.color = COLOR_PALETTE[g.colorIndex];
+    dot.style.backgroundColor = COLOR_PALETTE[g.colorIndex];
+
+    const label = document.createElement("div");
+    label.textContent = g.name;
+
+    inner.appendChild(dot);
+    inner.appendChild(label);
+
+    const del = document.createElement("button");
+    del.className = "tab-delete-btn";
+    del.textContent = "🗑️";
+    del.title = "Delete group";
+    del.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      await deleteGroup(idx);
+    });
+
+    tab.appendChild(inner);
+    tab.appendChild(del);
+
+    tab.addEventListener("click", async () => {
+      activeGroupIndex = idx;
+      await persist();
+    });
+
+    groupTabsEl.insertBefore(tab, addGroupBtn);
+  });
+}
+
+addGroupBtn.addEventListener("click", async () => {
+  const nm = prompt("New group name?");
+  if (!nm) return;
+
+  const colorIndex = groups.length % COLOR_PALETTE.length;
+  groups.push({
+    name: nm.trim(),
+    colorIndex,
+    users: [],
+    events: []
+  });
+
+  activeGroupIndex = groups.length - 1;
+
+  stashLocalBackup();
+  await persist();
+});
+
+async function deleteGroup(idx) {
+  const g = groups[idx];
+  const yes = confirm(`Delete group "${g.name}" and ALL its users and events?`);
+  if (!yes) return;
+
+  stashLocalBackup();
+
+  groups.splice(idx,1);
+
+  if (activeGroupIndex >= groups.length) {
+    activeGroupIndex = groups.length - 1;
+    if (activeGroupIndex < 0) activeGroupIndex = 0;
+  }
+
+  await persist();
+}
+
+/* =========================
+   USERS
+   ========================= */
+function renderUsers() {
+  const g = getActiveGroup();
+
+  if (!g) {
+    sidebarGroupNameEl.textContent = "No Group";
+    usersListEl.innerHTML = "<div style='font-size:13px;color:#64748b'>No users. Add one below.</div>";
+    return;
+  }
+
+  sidebarGroupNameEl.textContent = g.name + " - Users";
+  usersListEl.innerHTML = "";
+
+  g.users.forEach((u, userIdx) => {
+    const row = document.createElement("div");
+    row.className = "user-row";
+
+    const dot = document.createElement("div");
+    dot.className = "user-color-dot";
+    dot.style.backgroundColor = COLOR_PALETTE[u.colorIndex];
+    dot.style.boxShadow = "0 0 6px " + COLOR_PALETTE[u.colorIndex];
+
+    const nameDiv = document.createElement("div");
+    nameDiv.className = "user-name-text";
+    nameDiv.textContent = u.name;
+
+    const delBtn = document.createElement("button");
+    delBtn.className = "user-delete-btn";
+    delBtn.textContent = "🗑️";
+    delBtn.title = "Delete user";
+    delBtn.addEventListener("click", async () => {
+      await deleteUserFromGroup(userIdx);
+    });
+
+    row.appendChild(dot);
+    row.appendChild(nameDiv);
+    row.appendChild(delBtn);
+
+    usersListEl.appendChild(row);
+  });
+}
+
+addUserBtn.addEventListener("click", async () => {
+  const g = getActiveGroup();
+  if (!g) {
+    alert("No active group to add the user to.");
+    return;
+  }
+
+  const nm = newUserNameInput.value.trim();
+  if (!nm) return;
+
+  const colorIndex = g.users.length % COLOR_PALETTE.length;
+  g.users.push({
+    name: nm,
+    colorIndex
+  });
+
+  newUserNameInput.value = "";
+
+  stashLocalBackup();
+  await persist();
+});
+
+async function deleteUserFromGroup(userIdx) {
+  const g = getActiveGroup();
+  if (!g) return;
+
+  const user = g.users[userIdx];
+  const yes = confirm(`Remove user "${user.name}" from ${g.name}? Their events will stay but show "(former user)".`);
+  if (!yes) return;
+
+  stashLocalBackup();
+
+  g.events.forEach(ev => {
+    if (ev.by === user.name) {
+      ev.by = "(former user)";
+    }
+  });
+
+  g.users.splice(userIdx,1);
+  await persist();
+}
+
+/* =========================
+   EVENTS
+   ========================= */
+function renderEvents() {
+  const g = getActiveGroup();
+  if (!g) {
+    eventsTitleEl.textContent = "Events";
+    eventCountEl.textContent = "0";
+    eventsListEl.innerHTML = "<div style='font-size:13px;color:#64748b'>No group selected.</div>";
+    return;
+  }
+
+  eventsTitleEl.textContent = g.name + " — Events";
+
+  const sorted = sortEventsForDisplay(g.events);
+  eventCountEl.textContent = sorted.length.toString();
+  eventsListEl.innerHTML = "";
+
+  sorted.forEach(ev => {
+    const realIndex = g.events.indexOf(ev);
+
+    const urgClass = urgencyClass(ev.date);
+
+    const card = document.createElement("div");
+    card.className = "event-card " + urgClass + (ev.done ? " done" : "");
+
+    const strip = document.createElement("div");
+    strip.className = "event-strip";
+    strip.style.color = COLOR_PALETTE[g.colorIndex];
+    strip.style.backgroundColor = COLOR_PALETTE[g.colorIndex];
+    card.appendChild(strip);
+
+    const left = document.createElement("div");
+    left.className = "event-left";
+
+    const descEl = document.createElement("div");
+    descEl.className = "event-desc";
+    descEl.textContent = ev.desc || "(no description)";
+    left.appendChild(descEl);
+
+    const metaRow = document.createElement("div");
+    metaRow.className = "event-meta-row";
+
+    // time
+    const timeBlock = document.createElement("div");
+    timeBlock.className = "meta-block";
+    const timeLabel = document.createElement("div");
+    timeLabel.className = "meta-label";
+    timeLabel.textContent = "Time:";
+    const timeVal = document.createElement("div");
+    timeVal.textContent = formatTimePretty(ev.time);
+    timeBlock.appendChild(timeLabel);
+    timeBlock.appendChild(timeVal);
+
+    // by
+    const byBlock = document.createElement("div");
+    byBlock.className = "meta-block";
+    const byLabel = document.createElement("div");
+    byLabel.className = "meta-label";
+    byLabel.textContent = "By:";
+    const byVal = document.createElement("div");
+    byVal.className = "meta-value-user";
+    byVal.textContent = ev.by || "-";
+    if (ev.by === "(former user)") {
+      byVal.style.color = "#94a3b8";
+    } else {
+      byVal.style.color = COLOR_PALETTE[ev.userColorIndex ?? 0];
+    }
+    byBlock.appendChild(byLabel);
+    byBlock.appendChild(byVal);
+
+    // date
+    const dateBlock = document.createElement("div");
+    dateBlock.className = "meta-block";
+    const dateLabel = document.createElement("div");
+    dateLabel.className = "meta-label";
+    dateLabel.textContent = "Date:";
+    const dateVal = document.createElement("div");
+    dateVal.textContent = formatDatePretty(ev.date);
+    dateBlock.appendChild(dateLabel);
+    dateBlock.appendChild(dateVal);
+
+    metaRow.appendChild(timeBlock);
+    metaRow.appendChild(byBlock);
+    metaRow.appendChild(dateBlock);
+
+    left.appendChild(metaRow);
+
+    const right = document.createElement("div");
+    right.className = "event-right";
+
+    const actions = document.createElement("div");
+    actions.className = "event-actions";
+
+    // toggle done
+    const doneBtn = document.createElement("button");
+    doneBtn.className = "event-btn toggle";
+    doneBtn.textContent = ev.done ? "Mark Pending" : "Mark Done";
+    doneBtn.addEventListener("click", async () => {
+      stashLocalBackup();
+      g.events[realIndex].done = !g.events[realIndex].done;
+      await persist();
+    });
+
+    // edit
+    const editBtn = document.createElement("button");
+    editBtn.className = "event-btn edit";
+    editBtn.textContent = "Edit";
+    editBtn.addEventListener("click", () => {
+      openEditPopup(realIndex);
+    });
+
+    // delete
+    const delBtn = document.createElement("button");
+    delBtn.className = "event-btn delete";
+    delBtn.textContent = "Cancel";
+    delBtn.addEventListener("click", async () => {
+      const yes = confirm("Delete this event?");
+      if (!yes) return;
+      stashLocalBackup();
+      g.events.splice(realIndex,1);
+      await persist();
+    });
+
+    actions.appendChild(doneBtn);
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+    right.appendChild(actions);
+
+    card.appendChild(left);
+    card.appendChild(right);
+
+    eventsListEl.appendChild(card);
+  });
+}
+
+/* =========================
+   POPUP: OPEN/CLOSE/SAVE
+   ========================= */
+openAddEventBtn.addEventListener("click", () => {
+  openAddPopup();
+});
+
+popupCancelBtn.addEventListener("click", () => {
+  closePopup();
+});
+
+popupGroupSelectEl.addEventListener("change", () => {
+  populateUserDropdown();
+});
+
+function openAddPopup() {
+  popupMode = "add";
+  editingEventIndex = null;
+  popupTitleEl.textContent = "Add Event";
+
+  populateGroupDropdown(activeGroupIndex);
+  populateUserDropdown();
+
+  popupEventDescEl.value = "";
+  popupEventDateEl.value = "";
+  popupEventTimeEl.value = "";
+
+  overlayEl.style.display = "flex";
+}
+
+function openEditPopup(eventIndex) {
+  popupMode = "edit";
+  editingEventIndex = eventIndex;
+
+  const g = getActiveGroup();
+  const ev = g.events[eventIndex];
+
+  popupTitleEl.textContent = "Edit Event";
+
+  populateGroupDropdown(activeGroupIndex);
+  populateUserDropdown(ev.by);
+
+  popupEventDescEl.value = ev.desc || "";
+  popupEventDateEl.value = ev.date || "";
+  popupEventTimeEl.value = ev.time || "";
+
+  popupGroupSelectEl.value = String(activeGroupIndex);
+  popupUserSelectEl.value = ev.by || "";
+
+  overlayEl.style.display = "flex";
+}
+
+function closePopup() {
+  overlayEl.style.display = "none";
+}
+
+/* SAVE BUTTON — instant close */
+popupSaveBtn.addEventListener("click", async () => {
+  const gIdx = parseInt(popupGroupSelectEl.value,10);
+  const g = groups[gIdx];
+  if (!g) {
+    alert("Please select a group.");
+    return;
+  }
+
+  const userName = popupUserSelectEl.value;
+  const descVal = popupEventDescEl.value.trim();
+  const dateVal = popupEventDateEl.value;
+  const timeVal = popupEventTimeEl.value;
+
+  if (!descVal) {
+    alert("Please enter event info.");
+    return;
+  }
+
+  // map user → color
+  const userObj = g.users.find(u => u.name === userName);
+  const userColorIndex = userObj ? userObj.colorIndex : 0;
+  const finalBy = userObj ? userObj.name : (userName || "(former user)");
+
+  // warn if same-day conflict
+  if (dateVal) {
+    const conflict = g.events.find((ev, i) => ev.date === dateVal && (popupMode==="add" || i!==editingEventIndex));
+    if (conflict) {
+      const go = confirm("⚠ Already an event on this date in this group. Continue?");
+      if (!go) return;
+    }
+  }
+
+  // close popup immediately so it doesn't hang visually
+  closePopup();
+
+  // snapshot before change
+  stashLocalBackup();
+
+  if (popupMode === "add") {
+    g.events.push({
+      desc: descVal,
+      date: dateVal || "",
+      time: timeVal || "",
+      by: finalBy,
+      userColorIndex,
+      done: false
+    });
+    activeGroupIndex = gIdx;
+  } else if (popupMode === "edit") {
+    const oldGroup = getActiveGroup();
+    const ev = oldGroup.events[editingEventIndex];
+
+    ev.desc = descVal;
+    ev.date = dateVal || "";
+    ev.time = timeVal || "";
+    ev.by   = finalBy;
+    ev.userColorIndex = userColorIndex;
+
+    // if moved group
+    if (gIdx !== activeGroupIndex) {
+      oldGroup.events.splice(editingEventIndex,1);
+      g.events.push(ev);
+      activeGroupIndex = gIdx;
+    }
+  }
+
+  // sync to Firebase
+  try {
+    await persist();
+  } catch (err) {
+    console.error("Error saving:", err);
+    alert("Event saved locally but not synced — check your internet.");
+  }
+
+  // refresh UI after save
+  renderAll();
+});
+
+/* =========================
+   POPUP DROPDOWNS
+   ========================= */
+function populateGroupDropdown(preselectIndex) {
+  popupGroupSelectEl.innerHTML = "";
+  groups.forEach((g, idx) => {
+    const opt = document.createElement("option");
+    opt.value = idx.toString();
+    opt.textContent = g.name;
+    popupGroupSelectEl.appendChild(opt);
+  });
+  if (preselectIndex != null) {
+    popupGroupSelectEl.value = String(preselectIndex);
+  }
+}
+
+function populateUserDropdown(preselectName) {
+  popupUserSelectEl.innerHTML = "";
+  const gIdx = parseInt(popupGroupSelectEl.value,10);
+  const g = groups[gIdx];
+  if (!g || !g.users.length) {
+    const opt = document.createElement("option");
+    opt.value = "";
+    opt.textContent = "No users";
+    popupUserSelectEl.appendChild(opt);
+    return;
+  }
+  g.users.forEach(u => {
+    const opt = document.createElement("option");
+    opt.value = u.name;
+    opt.textContent = u.name;
+    popupUserSelectEl.appendChild(opt);
+  });
+  if (preselectName) {
+    popupUserSelectEl.value = preselectName;
+  }
+}
+
+/* =========================
+   MASTER RENDER
+   ========================= */
+function renderAll() {
+  renderGroupTabs();
+  renderUsers();
+  renderEvents();
+}
+</script>
+</body>
+</html>
