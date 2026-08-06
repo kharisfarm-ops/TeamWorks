@@ -1,0 +1,16 @@
+{
+  "name": "teamworks",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TeamWorks — a single-page event tracker backed by Cloud Firestore.",
+  "scripts": {
+    "serve": "http-server -p 8000 -c-1 .",
+    "emulator": "firebase emulators:start --only firestore --project demo-teamworks",
+    "dev": "concurrently -k \"npm:emulator\" \"npm:serve\""
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "firebase-tools": "^13.29.1",
+    "http-server": "^14.1.1"
+  }
+}

@@ -660,6 +660,7 @@ header {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import {
   getFirestore,
+  connectFirestoreEmulator,
   doc,
   setDoc,
   onSnapshot
@@ -668,7 +669,7 @@ import {
 /* =========================
    FIREBASE CONFIG
    =========================
-   TODO: Paste your real Firebase config here
+   TODO: Paste your real Firebase config here (used in production).
 */
 const firebaseConfig = {
   apiKey: "YOUR_API_KEY",
@@ -679,8 +680,21 @@ const firebaseConfig = {
   appId: "APP_ID"
 };
 
-const app = initializeApp(firebaseConfig);
+/* When the app is opened from localhost (the Cloud Agent / local dev setup),
+   talk to the Firebase Emulator Suite instead of a real project so the app is
+   fully functional without production credentials. Production behaviour is
+   unchanged. */
+const USE_EMULATOR = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+const app = initializeApp(
+  USE_EMULATOR
+    ? { apiKey: "demo-key", projectId: "demo-teamworks" }
+    : firebaseConfig
+);
 const db = getFirestore(app);
+if (USE_EMULATOR) {
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
 const DATA_DOC_REF = doc(db, "teamworks", "main");
 
 /* =========================
