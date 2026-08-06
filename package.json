@@ -4,7 +4,8 @@
   "private": true,
   "description": "TeamWorks — a single-page event tracker backed by Cloud Firestore.",
   "scripts": {
-    "serve": "http-server -p 8000 -c-1 .",
+    "setup": "firebase setup:emulators:firestore",
+    "serve": "http-server -p 8000 -c-1 -a 0.0.0.0 .",
     "emulator": "firebase emulators:start --only firestore --project demo-teamworks",
     "dev": "concurrently -k \"npm:emulator\" \"npm:serve\""
   },
